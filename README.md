@@ -763,4 +763,4 @@ The code is released under the MIT License (see the `LICENSE` file). The file `o
 
 If you use this code, or build your own system on the SolidFL setup, please give credit by referring to this repository (see "Citation").
 
-This project is part of the DECIDE project for animal health surveillance.  https://decideproject.eu/
+This work is part of the DECIDE project for animal health surveillance.  https://decideproject.eu/
