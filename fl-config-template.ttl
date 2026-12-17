@@ -1,0 +1,18 @@
+# FL participation config - the pod owner's opt-in signal.
+#
+# Publishing this resource at <pod>/fl/config.ttl activates the lab's FL
+# agent: it starts watching the pod data and training. Deleting it (or
+# setting fl:active false) makes the agent idle - the pod goes back to
+# being plain storage. No restart needed; the agent re-checks every poll
+# cycle. Mirrors the per-pod opt-in of doi.org/10.1145/3589335.3651950.
+#
+# Activate a lab:
+#   curl -X PUT http://localhost:300N/fl/config.ttl \
+#        -H "Content-Type: text/turtle" --data-binary @fl-config-template.ttl
+# Deactivate:
+#   curl -X DELETE http://localhost:300N/fl/config.ttl
+@prefix fl: <https://w3id.org/decide/fl#>.
+
+<> a fl:FLParticipation ;
+    fl:project "BRD-prediction" ;
+    fl:active true .

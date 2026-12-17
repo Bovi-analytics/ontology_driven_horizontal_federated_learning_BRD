@@ -1,0 +1,18 @@
+# Dockerfile.fl_server
+#
+# Builds the Internal FL Server (IFS) container.
+# Kept intentionally minimal - Flask (HTTP), numpy (weight encoding), and
+# requests (pulling weights from pods in pod-mediated mode). No PyTorch,
+# no ontology libraries, no GPU drivers.
+#
+# This image starts in ~5 s vs ~30 s for the sidecar image, which is why
+# fl-server reliably passes its healthcheck before any sidecar is allowed
+# to start (enforced via depends_on: condition: service_healthy).
+
+FROM python:3.11-slim
+WORKDIR /app
+COPY fl_server_app.py .
+COPY solid_auth.py .
+RUN pip install --no-cache-dir flask numpy requests PyJWT cryptography
+EXPOSE 7071
+CMD ["python", "fl_server_app.py"]

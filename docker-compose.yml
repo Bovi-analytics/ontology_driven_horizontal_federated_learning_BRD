@@ -1,0 +1,435 @@
+# docker-compose.yml - Local multi-lab sidecar test setup
+#
+# Runs one CSS instance per lab (css1..css6) plus one sidecar per lab on a
+# bridge network. Each sidecar watches its own pod resource and trains
+# independently.
+#
+# Quickstart:
+#   bash setup_data.sh               # copy TTL files into ./data for CSS
+#   docker-compose up --build css1 sidecar-lab1   # validate one lab first
+#   docker-compose up --build        # bring up all six labs
+#   docker-compose down -v           # stop and remove volumes
+#
+# Network:
+#   Services share the fl-net bridge. Each sidecar reaches its own lab's pod
+#   at localhost:300N (mapped to the host via extra_hosts: localhost:host-gateway)
+#   and exchanges weights through the FL server at http://fl-server:7071.
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Internal FL Server (IFS)
+  #
+  # Starts before every sidecar. Sidecars submit locally trained weights here
+  # after each training round; IFS aggregates them with online FedAvg and
+  # returns the updated global model to any sidecar that calls get_global.
+  #
+  # Healthcheck uses a JSON-array test (not a YAML block scalar) so the
+  # python -c one-liner reaches the container without indentation errors.
+  # ---------------------------------------------------------------------------
+  fl-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.fl_server
+    ports:
+      - "7071:7071"
+    environment:
+      - FL_IDENTITIES_FILE=/app/fl_identities.json
+    volumes:
+      - ./fl_identities.json:/app/fl_identities.json:ro
+    extra_hosts:
+      # Pod-mediated weight exchange: the server pulls weights from the pods
+      # at localhost:300N, so localhost must resolve to the host gateway.
+      - "localhost:host-gateway"
+    networks:
+      - fl-net
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;r=urllib.request.urlopen('http://localhost:7071/api/fl_server?action=status',timeout=5);sys.exit(0 if r.status==200 else 1)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # FL Federation Control Panel - web UI on http://localhost:8090
+  # Toggle each lab's FL participation (writes fl/config.ttl into the pod via
+  # the Solid Protocol) and watch aggregator status live.
+  # ---------------------------------------------------------------------------
+  fl-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    ports:
+      - "8090:8090"
+    environment:
+      - FL_IDENTITIES_FILE=/app/fl_identities.json
+    volumes:
+      - ./fl_identities.json:/app/fl_identities.json:ro
+    extra_hosts:
+      - "localhost:host-gateway"
+    networks:
+      - fl-net
+    depends_on:
+      fl-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # FL evaluator - one-shot test-set evaluation + plots.
+  # GOVERNANCE-SENSITIVE: pools each lab's test ACTUAL values to draw overall
+  # actual-vs-predicted and time-series plots. NOT part of the live dashboard.
+  # Run only where data sharing is permitted:
+  #   docker compose run --rm fl-evaluator
+  # Outputs land in ./results on the host.
+  # ---------------------------------------------------------------------------
+  fl-evaluator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["tools"]          # never starts with `docker compose up`
+    entrypoint: ["python"]
+    command: ["evaluate_fl.py"]
+    environment:
+      - FL_SERVER_URL=http://fl-server:7071/api/fl_server
+      - FL_IDENTITIES_FILE=/app/fl_identities.json
+      - RESULTS_DIR=/app/results
+      - USE_GRAPH=${USE_GRAPH:-1}
+      - ONTOLOGY_URL=${ONTOLOGY_URL:-}
+    volumes:
+      - ./results:/app/results
+      - ./fl_identities.json:/app/fl_identities.json:ro
+    extra_hosts:
+      - "localhost:host-gateway"
+    networks:
+      - fl-net
+
+  # ---------------------------------------------------------------------------
+  # Per-pod-agent architecture (Option B2): ONE CSS per lab, NOT a shared CSS.
+  # Each lab gets its own Solid Community Server (css1..css6 on ports 3001..3006),
+  # serving ONLY that lab's data from ./data/labN, paired with its own FL agent
+  # (sidecar-labN). This mirrors the paper's "different pod providers" isolation
+  # (Arana et al., WWW'24) and lets each lab run on its own machine in the cloud.
+  # ---------------------------------------------------------------------------
+
+  # ---------------------------------------------------------------------------
+  # Per-lab CSS - Lab 1 (per-pod-agent architecture, Option B2)
+  # Own CSS instance on :3001, serving ONLY lab1's data from ./data/lab1.
+  # -b sets the base URL to match the host-published port so resource
+  # identifiers are consistent inside and outside the container.
+  # ---------------------------------------------------------------------------
+  css1:
+    image: solidproject/community-server:7.1.9
+    command: ["-p", "3001", "-f", "/data", "-b", "http://localhost:3001/", "-l", "warn"]
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./data/lab1:/data
+    networks:
+      - fl-net
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:3001/',(r)=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  css2:
+    image: solidproject/community-server:7.1.9
+    command: ["-p", "3002", "-f", "/data", "-b", "http://localhost:3002/", "-l", "warn"]
+    ports:
+      - "3002:3002"
+    volumes:
+      - ./data/lab2:/data
+    networks:
+      - fl-net
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:3002/',(r)=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  css3:
+    image: solidproject/community-server:7.1.9
+    command: ["-p", "3003", "-f", "/data", "-b", "http://localhost:3003/", "-l", "warn"]
+    ports:
+      - "3003:3003"
+    volumes:
+      - ./data/lab3:/data
+    networks:
+      - fl-net
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:3003/',(r)=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  css4:
+    image: solidproject/community-server:7.1.9
+    command: ["-p", "3004", "-f", "/data", "-b", "http://localhost:3004/", "-l", "warn"]
+    ports:
+      - "3004:3004"
+    volumes:
+      - ./data/lab4:/data
+    networks:
+      - fl-net
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:3004/',(r)=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  css5:
+    image: solidproject/community-server:7.1.9
+    command: ["-p", "3005", "-f", "/data", "-b", "http://localhost:3005/", "-l", "warn"]
+    ports:
+      - "3005:3005"
+    volumes:
+      - ./data/lab5:/data
+    networks:
+      - fl-net
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:3005/',(r)=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  css6:
+    image: solidproject/community-server:7.1.9
+    command: ["-p", "3006", "-f", "/data", "-b", "http://localhost:3006/", "-l", "warn"]
+    ports:
+      - "3006:3006"
+    volumes:
+      - ./data/lab6:/data
+    networks:
+      - fl-net
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:3006/',(r)=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # Lab sidecars - each waits for CSS to be healthy before starting
+  # restart: unless-stopped ensures recovery if CSS restarts mid-run
+  # ---------------------------------------------------------------------------
+  sidecar-lab1:
+    build: .
+    environment:
+      - LAB_ID=1
+      - POD_URL=http://localhost:3001/RDFoutputCattleSampleLab1.ttl
+      - ONTOLOGY_URL=${ONTOLOGY_URL:-http://localhost:3001/ontology/LiveStockHealthOntology.rdf}
+      - FL_SERVER_URL=http://fl-server:7071/api/fl_server
+      - OUTPUT_DIR=/app/fl_outputs/lab1
+      - POLL_INTERVAL=10
+      - CONTINUOUS_ROUNDS=${CONTINUOUS_ROUNDS:-0}
+      - ROUND_DELAY=${ROUND_DELAY:-3}
+      - EARLY_STOP_PATIENCE=${EARLY_STOP_PATIENCE:-10}
+      - TORCH_THREADS=${TORCH_THREADS:-2}
+      - SEED=${SEED:-42}
+      - USE_GRAPH=${USE_GRAPH:-1}
+      - OMP_NUM_THREADS=${TORCH_THREADS:-2}
+      - FL_IDENTITIES_FILE=/app/fl_identities.json
+    volumes:
+      - ./fl_identities.json:/app/fl_identities.json:ro
+      - lab1-outputs:/app/fl_outputs/lab1
+      - global-outputs:/app/fl_outputs/global
+    extra_hosts:
+      - "localhost:host-gateway"
+    depends_on:
+      css1:
+        condition: service_healthy
+      fl-server:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - fl-net
+
+  sidecar-lab2:
+    build: .
+    environment:
+      - LAB_ID=2
+      - POD_URL=http://localhost:3002/RDFoutputCattleSampleLab2.ttl
+      - ONTOLOGY_URL=${ONTOLOGY_URL:-http://localhost:3002/ontology/LiveStockHealthOntology.rdf}
+      - FL_SERVER_URL=http://fl-server:7071/api/fl_server
+      - OUTPUT_DIR=/app/fl_outputs/lab2
+      - POLL_INTERVAL=10
+      - CONTINUOUS_ROUNDS=${CONTINUOUS_ROUNDS:-0}
+      - ROUND_DELAY=${ROUND_DELAY:-3}
+      - EARLY_STOP_PATIENCE=${EARLY_STOP_PATIENCE:-10}
+      - TORCH_THREADS=${TORCH_THREADS:-2}
+      - SEED=${SEED:-42}
+      - USE_GRAPH=${USE_GRAPH:-1}
+      - OMP_NUM_THREADS=${TORCH_THREADS:-2}
+      - FL_IDENTITIES_FILE=/app/fl_identities.json
+    volumes:
+      - ./fl_identities.json:/app/fl_identities.json:ro
+      - lab2-outputs:/app/fl_outputs/lab2
+      - global-outputs:/app/fl_outputs/global
+    extra_hosts:
+      - "localhost:host-gateway"
+    depends_on:
+      css2:
+        condition: service_healthy
+      fl-server:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - fl-net
+
+  sidecar-lab3:
+    build: .
+    environment:
+      - LAB_ID=3
+      - POD_URL=http://localhost:3003/RDFoutputCattleSampleLab3.ttl
+      - ONTOLOGY_URL=${ONTOLOGY_URL:-http://localhost:3003/ontology/LiveStockHealthOntology.rdf}
+      - FL_SERVER_URL=http://fl-server:7071/api/fl_server
+      - OUTPUT_DIR=/app/fl_outputs/lab3
+      - POLL_INTERVAL=10
+      - CONTINUOUS_ROUNDS=${CONTINUOUS_ROUNDS:-0}
+      - ROUND_DELAY=${ROUND_DELAY:-3}
+      - EARLY_STOP_PATIENCE=${EARLY_STOP_PATIENCE:-10}
+      - TORCH_THREADS=${TORCH_THREADS:-2}
+      - SEED=${SEED:-42}
+      - USE_GRAPH=${USE_GRAPH:-1}
+      - OMP_NUM_THREADS=${TORCH_THREADS:-2}
+      - FL_IDENTITIES_FILE=/app/fl_identities.json
+    volumes:
+      - ./fl_identities.json:/app/fl_identities.json:ro
+      - lab3-outputs:/app/fl_outputs/lab3
+      - global-outputs:/app/fl_outputs/global
+    extra_hosts:
+      - "localhost:host-gateway"
+    depends_on:
+      css3:
+        condition: service_healthy
+      fl-server:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - fl-net
+
+  sidecar-lab4:
+    build: .
+    environment:
+      - LAB_ID=4
+      - POD_URL=http://localhost:3004/RDFoutputCattleSampleLab4.ttl
+      - ONTOLOGY_URL=${ONTOLOGY_URL:-http://localhost:3004/ontology/LiveStockHealthOntology.rdf}
+      - FL_SERVER_URL=http://fl-server:7071/api/fl_server
+      - OUTPUT_DIR=/app/fl_outputs/lab4
+      - POLL_INTERVAL=10
+      - CONTINUOUS_ROUNDS=${CONTINUOUS_ROUNDS:-0}
+      - ROUND_DELAY=${ROUND_DELAY:-3}
+      - EARLY_STOP_PATIENCE=${EARLY_STOP_PATIENCE:-10}
+      - TORCH_THREADS=${TORCH_THREADS:-2}
+      - SEED=${SEED:-42}
+      - USE_GRAPH=${USE_GRAPH:-1}
+      - OMP_NUM_THREADS=${TORCH_THREADS:-2}
+      - FL_IDENTITIES_FILE=/app/fl_identities.json
+    volumes:
+      - ./fl_identities.json:/app/fl_identities.json:ro
+      - lab4-outputs:/app/fl_outputs/lab4
+      - global-outputs:/app/fl_outputs/global
+    extra_hosts:
+      - "localhost:host-gateway"
+    depends_on:
+      css4:
+        condition: service_healthy
+      fl-server:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - fl-net
+
+  sidecar-lab5:
+    build: .
+    environment:
+      - LAB_ID=5
+      - POD_URL=http://localhost:3005/RDFoutputCattleSampleLab5.ttl
+      - ONTOLOGY_URL=${ONTOLOGY_URL:-http://localhost:3005/ontology/LiveStockHealthOntology.rdf}
+      - FL_SERVER_URL=http://fl-server:7071/api/fl_server
+      - OUTPUT_DIR=/app/fl_outputs/lab5
+      - POLL_INTERVAL=10
+      - CONTINUOUS_ROUNDS=${CONTINUOUS_ROUNDS:-0}
+      - ROUND_DELAY=${ROUND_DELAY:-3}
+      - EARLY_STOP_PATIENCE=${EARLY_STOP_PATIENCE:-10}
+      - TORCH_THREADS=${TORCH_THREADS:-2}
+      - SEED=${SEED:-42}
+      - USE_GRAPH=${USE_GRAPH:-1}
+      - OMP_NUM_THREADS=${TORCH_THREADS:-2}
+      - FL_IDENTITIES_FILE=/app/fl_identities.json
+    volumes:
+      - ./fl_identities.json:/app/fl_identities.json:ro
+      - lab5-outputs:/app/fl_outputs/lab5
+      - global-outputs:/app/fl_outputs/global
+    extra_hosts:
+      - "localhost:host-gateway"
+    depends_on:
+      css5:
+        condition: service_healthy
+      fl-server:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - fl-net
+
+  sidecar-lab6:
+    build: .
+    environment:
+      - LAB_ID=6
+      - POD_URL=http://localhost:3006/RDFoutputCattleSampleLab6.ttl
+      - ONTOLOGY_URL=${ONTOLOGY_URL:-http://localhost:3006/ontology/LiveStockHealthOntology.rdf}
+      - FL_SERVER_URL=http://fl-server:7071/api/fl_server
+      - OUTPUT_DIR=/app/fl_outputs/lab6
+      - POLL_INTERVAL=10
+      - CONTINUOUS_ROUNDS=${CONTINUOUS_ROUNDS:-0}
+      - ROUND_DELAY=${ROUND_DELAY:-3}
+      - EARLY_STOP_PATIENCE=${EARLY_STOP_PATIENCE:-10}
+      - TORCH_THREADS=${TORCH_THREADS:-2}
+      - SEED=${SEED:-42}
+      - USE_GRAPH=${USE_GRAPH:-1}
+      - OMP_NUM_THREADS=${TORCH_THREADS:-2}
+      - FL_IDENTITIES_FILE=/app/fl_identities.json
+    volumes:
+      - ./fl_identities.json:/app/fl_identities.json:ro
+      - lab6-outputs:/app/fl_outputs/lab6
+      - global-outputs:/app/fl_outputs/global
+    extra_hosts:
+      - "localhost:host-gateway"
+    depends_on:
+      css6:
+        condition: service_healthy
+      fl-server:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - fl-net
+
+# ---------------------------------------------------------------------------
+# Named volumes - survive container restarts
+# global-outputs is shared across all sidecars: the first one to start
+# builds categorical_classes.pkl and graph_structure.pt; the rest use
+# the cached versions.
+# ---------------------------------------------------------------------------
+volumes:
+  lab1-outputs:
+  lab2-outputs:
+  lab3-outputs:
+  lab4-outputs:
+  lab5-outputs:
+  lab6-outputs:
+  global-outputs:
+
+# ---------------------------------------------------------------------------
+# Bridge network - sidecars never communicate with each other directly;
+# each reaches only its own lab's CSS (at localhost:300N via host-gateway)
+# and the shared FL server
+# ---------------------------------------------------------------------------
+networks:
+  fl-net:
+    driver: bridge

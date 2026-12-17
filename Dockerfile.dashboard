@@ -1,0 +1,16 @@
+# Dockerfile.dashboard - FL Federation Control Panel
+# Small Flask UI for toggling each lab's FL participation (fl/config.ttl in
+# the pod) and viewing aggregator status. See dashboard.py.
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir flask requests PyJWT cryptography
+
+COPY dashboard.py .
+COPY solid_auth.py .
+COPY decide-logo.jpg .
+
+EXPOSE 8090
+
+CMD ["python", "dashboard.py"]

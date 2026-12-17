@@ -1,0 +1,32 @@
+# FL Client Docker Requirements
+# For BRD Prediction Federated Learning
+
+# Core ML (CPU-only for smaller image and fewer dependencies)
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.0.0
+numpy>=1.24.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
+
+# Graph Neural Networks
+torch-geometric>=2.3.0
+
+# RDF/Ontology Processing
+rdflib>=7.0.0
+owlrl>=6.0.2
+
+# HTTP for Solid Pod access
+requests>=2.31.0
+
+# Progress bars
+tqdm>=4.65.0
+
+# WebSocket client for CSS Solid Notifications Protocol (sidecar)
+websockets>=11.0
+
+# Solid-OIDC client-credentials auth with DPoP (Step 4, solid_auth.py)
+PyJWT>=2.8.0
+cryptography>=42.0.0
+
+# Visualization (optional, for local testing)
+matplotlib>=3.7.0

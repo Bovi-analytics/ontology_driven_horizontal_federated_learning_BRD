@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "SolidFL: ontology-driven federated learning over Solid pods for bovine respiratory disease prediction"
+type: software
+authors:
+  - family-names: Noor
+    given-names: Saba
+    affiliation: "Ghent University, Belgium"
+  - family-names: Degroote
+    given-names: Jeroen
+    affiliation: "Ghent University, Belgium"
+  - family-names: Pardon
+    given-names: Bart
+    affiliation: "Ghent University, Belgium"
+  - family-names: van Schaik
+    given-names: Gerdien
+    affiliation: "Utrecht University, The Netherlands"
+  - family-names: Hostens
+    given-names: Miel
+    affiliation: "Ghent University, Belgium; Cornell University, United States"
+repository-code: "https://github.com/Bovi-analytics/ontology_driven_horizontal_federated_learning_BRD"
+license: MIT
+version: "1.0"
+keywords:
+  - federated learning
+  - graph neural networks
+  - Livestock Health Ontology
+  - bovine respiratory disease
+  - Solid pods
+  - animal health surveillance
+preferred-citation:
+  type: unpublished
+  title: "Ontology-driven federated learning for cross-laboratory livestock disease surveillance: a bovine respiratory disease case study"
+  authors:
+    - family-names: Noor
+      given-names: Saba
+    - family-names: Degroote
+      given-names: Jeroen
+    - family-names: Pardon
+      given-names: Bart
+    - family-names: van Schaik
+      given-names: Gerdien
+    - family-names: Hostens
+      given-names: Miel
+  year: 2026
+  notes: "Manuscript submitted for publication."

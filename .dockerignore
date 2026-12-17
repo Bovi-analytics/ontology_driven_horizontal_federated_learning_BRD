@@ -1,0 +1,29 @@
+# Exclude large data outputs - not needed in the image
+fl_outputs/
+data/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Git
+.git/
+.gitignore
+
+# Local TTL/RDF data files - served by CSS, not baked into the image
+*.ttl
+*.rdf
+
+# Docs and local notes
+*.md
+fdl_infra_plan.md
+
+# SSH keys (safety net)
+*.pub
+ontology_driven_horizontal_federated_learning_BRD
+ontology_driven_horizontal_federated_learning_BRD.pub
+
+# Identity credentials - mounted at runtime, never baked into images
+fl_identities.json

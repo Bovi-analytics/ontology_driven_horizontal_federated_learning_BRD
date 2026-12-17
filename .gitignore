@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Data (don't upload to GitHub)
+data/
+fl_outputs/
+outputs/
+ontology/
+
+# Images
+*.png
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# Backups
+*_backup/
+
+# Azure Function local files
+local.settings.json
+
+# Future work notes (private)
+
+# Solid identity credentials - never commit
+fl_identities.json
+
+# Evaluation outputs - GOVERNANCE-SENSITIVE: test_predictions_fl.csv
+# pools each lab's actual values; the PNGs likewise. Never commit - run the
+# evaluator locally and share the plots only where data sharing is permitted.
+results/
+
+# Local run-config defaults (no secrets, but keep machine-local). Without it,
+# docker compose falls back to event-driven mode (CONTINUOUS_ROUNDS=0).
+.env
+
+# Raw lab data - never ship to the repo
+/lab*.ttl
+
+azure_fl_server/

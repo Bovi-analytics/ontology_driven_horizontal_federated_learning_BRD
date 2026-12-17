@@ -1,0 +1,258 @@
+================================================================================
+SIDECAR PIPELINE VALIDATION GUIDE
+Ontology-Driven Horizontal Federated Learning - BRD Prediction
+================================================================================
+
+This document covers:
+  A. Prerequisites
+  B. Setup
+  C. Phase 4 validation (Tests 1-4)
+  D. Live demo walkthrough
+  E. Troubleshooting
+
+All commands are run from the repo root unless stated otherwise.
+
+--------------------------------------------------------------------------------
+A. PREREQUISITES
+--------------------------------------------------------------------------------
+
+1. Docker Desktop installed and running
+     docker --version            # must return a version
+     docker ps                   # must not error
+
+2. TTL data files present locally
+     lab1.ttl                    # Lab 1 cattle sample data
+     lab2.ttl                    # Lab 2 cattle sample data
+     ontology.rdf                # LiveStockHealthOntology
+
+   Labs 3-6: fetch from the Solid Pod before running those sidecars.
+
+3. (Optional) Azure Functions emulator on port 7071 for full weight
+   submission. The sidecars train and build features correctly without it -
+   only the final weight submission step will fail (with a logged error).
+
+--------------------------------------------------------------------------------
+B. SETUP
+--------------------------------------------------------------------------------
+
+Step 1 - Prepare the CSS data directory
+  bash setup_data.sh
+
+  Expected output:
+    [OK] ontology.rdf -> data/ontology/LiveStockHealthOntology.rdf
+    [OK] lab1.ttl     -> data/decide_fl_lab1/RDFoutputCattleSampleLab1.ttl
+    [OK] lab2.ttl     -> data/decide_fl_lab2/RDFoutputCattleSampleLab2.ttl
+    [MISSING] lab3.ttl ...       <- expected if labs 3-6 not yet available
+
+Step 2 - Build and start CSS + one sidecar (validate one lab before all six)
+  docker-compose up --build css sidecar-lab1
+
+  Wait for these log lines before proceeding:
+    css            | Listening on http://localhost:3000/
+    sidecar-lab1   | Lab 1 sidecar starting
+    sidecar-lab1   | WebSocket unavailable (...) - falling back to polling
+    sidecar-lab1   | [Lab 1] Data change detected - starting pipeline
+    sidecar-lab1   | [Lab 1] Training complete - Val R2: 0.XXXX
+
+  The first training round runs automatically on startup.
+
+Step 3 - Verify CSS is serving the data (separate terminal)
+  curl -s http://localhost:3000/decide_fl_lab1/RDFoutputCattleSampleLab1.ttl | head -5
+
+  Expected: first few lines of Turtle RDF starting with @prefix or <http://...
+
+Step 4 - Run the automated test suite against the live system
+  python -m pytest test_phase4.py -v
+
+  Tests marked SKIPPED need Docker or CSS - they will activate automatically
+  once the containers are running.
+
+--------------------------------------------------------------------------------
+C. PHASE 4 VALIDATION TESTS
+--------------------------------------------------------------------------------
+
+TEST 1 - Functional equivalence
+Goal: confirm the sidecar pipeline produces a model comparable to the manual run
+
+  a) Upload the same TTL files used in the baseline manual run:
+       curl -X PUT http://localhost:3000/decide_fl_lab1/RDFoutputCattleSampleLab1.ttl \
+            -H "Content-Type: text/turtle" \
+            --data-binary @data/decide_fl_lab1/RDFoutputCattleSampleLab1.ttl
+
+  b) Wait for the sidecar to detect the change (up to 60 seconds) and train.
+     Watch the logs:
+       docker logs -f sidecar-lab1
+
+  c) Check the training metric in the logs:
+       docker logs sidecar-lab1 | grep "Val R2"
+
+     PASS criterion: Val R2 >= 0.50 (the full result, R2 0.586 +/- 0.007 over five runs, requires all 6 labs
+     and multiple FL rounds; a single-lab single-round run will be lower but
+     confirms the pipeline is functioning correctly)
+
+  Automated check:
+       python -m pytest test_phase4.py::TestDataChangeTrigger -v
+
+
+TEST 2 - Privacy boundary
+Goal: confirm raw TTL data never leaves the lab server; only weights travel
+
+  a) Start a packet capture on the loopback interface while the sidecar trains:
+       sudo tcpdump -i lo0 -A -s 0 'port 7071' > capture.txt 2>&1 &
+       TCPDUMP_PID=$!
+
+  b) Trigger a training round:
+       curl -X PUT http://localhost:3000/decide_fl_lab1/RDFoutputCattleSampleLab1.ttl \
+            -H "Content-Type: text/turtle" \
+            --data-binary @data/decide_fl_lab1/RDFoutputCattleSampleLab1.ttl
+
+  c) Wait for the training log line, then stop the capture:
+       wait; kill $TCPDUMP_PID
+
+  d) Inspect the capture:
+       grep -c "hasPathogen"  capture.txt   # must be 0
+       grep -c "hasCountry"   capture.txt   # must be 0
+       grep -c "hasDate"      capture.txt   # must be 0
+       grep -c "weights"      capture.txt   # must be > 0 (weight submission)
+
+     PASS criterion: no TTL predicates in the capture; "weights" key present
+
+  Automated check (encoding only, no tcpdump required):
+       python -m pytest test_phase4.py::TestPrivacyBoundary -v
+
+
+TEST 3 - Fault tolerance
+Goal: sidecar recovers from FL server failure without crashing
+
+  a) Start a training round:
+       curl -X PUT http://localhost:3000/decide_fl_lab1/RDFoutputCattleSampleLab1.ttl \
+            -H "Content-Type: text/turtle" \
+            --data-binary @data/decide_fl_lab1/RDFoutputCattleSampleLab1.ttl
+
+  b) While training, simulate FL server failure by stopping the emulator or
+     blocking the port (if no emulator is running, this is already the case).
+
+  c) Check the sidecar log:
+       docker logs sidecar-lab1 | grep -E "Submit attempt|failed|still running"
+
+     PASS criteria:
+       - "Submit attempt 1/3 failed" appears
+       - "Submit attempt 2/3 failed" appears
+       - "Submit attempt 3/3 failed" appears (or success if server recovered)
+       - Container is still running: docker ps | grep sidecar-lab1
+
+  d) Restart the FL server emulator and upload a new TTL:
+       curl -X PUT http://localhost:3000/decide_fl_lab1/RDFoutputCattleSampleLab1.ttl \
+            -H "Content-Type: text/turtle" \
+            --data-binary @data/decide_fl_lab1/RDFoutputCattleSampleLab1.ttl
+
+     PASS criterion: sidecar trains again and attempts submission on the next round
+
+  Automated check (no Docker required):
+       python -m pytest test_phase4.py::TestFaultTolerance -v
+
+
+TEST 4 - Lab isolation
+Goal: two sidecars run simultaneously without interfering
+
+  a) Start both labs:
+       docker-compose up --build css sidecar-lab1 sidecar-lab2
+
+  b) Confirm both containers are running:
+       docker ps | grep sidecar
+
+     Expected: two separate container IDs for sidecar-lab1 and sidecar-lab2
+
+  c) Confirm each has the correct isolated environment:
+       docker exec sidecar-lab1 python -c "import os; print(os.environ['LAB_ID'])"
+       # expected: 1
+
+       docker exec sidecar-lab2 python -c "import os; print(os.environ['LAB_ID'])"
+       # expected: 2
+
+       docker exec sidecar-lab1 python -c "import os; print(os.environ['OUTPUT_DIR'])"
+       # expected: /app/fl_outputs/lab1
+
+       docker exec sidecar-lab2 python -c "import os; print(os.environ['OUTPUT_DIR'])"
+       # expected: /app/fl_outputs/lab2
+
+  d) Upload to lab1 only, confirm lab2's ETag is unchanged:
+       ETAG_BEFORE=$(curl -sI http://localhost:3000/decide_fl_lab2/RDFoutputCattleSampleLab2.ttl \
+                     | grep -i etag | tr -d '\r')
+
+       curl -X PUT http://localhost:3000/decide_fl_lab1/RDFoutputCattleSampleLab1.ttl \
+            -H "Content-Type: text/turtle" \
+            --data-binary @data/decide_fl_lab1/RDFoutputCattleSampleLab1.ttl
+
+       ETAG_AFTER=$(curl -sI http://localhost:3000/decide_fl_lab2/RDFoutputCattleSampleLab2.ttl \
+                    | grep -i etag | tr -d '\r')
+
+       [ "$ETAG_BEFORE" = "$ETAG_AFTER" ] && echo "PASS: lab2 unaffected" || echo "FAIL"
+
+  Automated check (requires Docker + CSS):
+       python -m pytest test_phase4.py::TestLabIsolation -v
+
+--------------------------------------------------------------------------------
+D. LIVE DEMO WALKTHROUGH
+--------------------------------------------------------------------------------
+
+This walkthrough demonstrates the full pipeline in under 5 minutes.
+
+  Terminal 1 - start the system:
+    bash setup_data.sh
+    docker-compose up --build css sidecar-lab1 sidecar-lab2
+
+  Wait until you see both sidecars print "Training complete" for the first time.
+
+  Terminal 2 - trigger a new training round on lab1:
+    curl -X PUT http://localhost:3000/decide_fl_lab1/RDFoutputCattleSampleLab1.ttl \
+         -H "Content-Type: text/turtle" \
+         --data-binary @data/decide_fl_lab1/RDFoutputCattleSampleLab1.ttl
+
+  Watch Terminal 1: within 60 seconds you will see sidecar-lab1 begin a new
+  training round automatically. sidecar-lab2 remains idle - it only responds
+  to changes in its own pod URL.
+
+  Terminal 2 - trigger lab2 as well:
+    curl -X PUT http://localhost:3000/decide_fl_lab2/RDFoutputCattleSampleLab2.ttl \
+         -H "Content-Type: text/turtle" \
+         --data-binary @data/decide_fl_lab2/RDFoutputCattleSampleLab2.ttl
+
+  Both sidecars now train in parallel without coordinating with each other.
+
+  Terminal 2 - run all Phase 4 tests against the live system:
+    python -m pytest test_phase4.py -v
+
+  Terminal 2 - tear down cleanly:
+    docker-compose down -v
+
+--------------------------------------------------------------------------------
+E. TROUBLESHOOTING
+--------------------------------------------------------------------------------
+
+Sidecar exits immediately
+  Check the logs: docker logs sidecar-lab1
+  Common cause: CSS not healthy when sidecar started. The compose file uses
+  condition: service_healthy, so CSS must pass its healthcheck first.
+
+CSS returns 404 for TTL files
+  Run: bash setup_data.sh
+  Confirm: ls data/decide_fl_lab1/
+
+CSS returns 401 Unauthorized
+  CSS v7+ may enforce authentication. Configure CSS to allow public read access
+  or add auth headers to fl_sidecar._rebuild_features().
+
+Sidecar logs "No training samples after rebuild"
+  The TTL file was found but contained no parseable CattleSample records.
+  Verify the file is valid Turtle: rapper -i turtle -o ntriples data/decide_fl_lab1/*.ttl
+
+Weight submission always fails
+  Expected if the Azure Functions emulator is not running. Training and feature
+  building complete correctly; only submission is affected. Start the emulator
+  or point FL_SERVER_URL at the production Azure endpoint.
+
+docker: command not found
+  Install Docker Desktop from https://www.docker.com/products/docker-desktop
+
+================================================================================
