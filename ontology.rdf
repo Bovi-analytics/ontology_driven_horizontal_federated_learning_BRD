@@ -17,7 +17,7 @@
         <dc:contributor>Saba Noor
 Miel Hostens</dc:contributor>
         <hasExactSynonym xml:lang="en">LHO</hasExactSynonym>
-        <rdfs:comment xml:lang="en">LHO, guided by OBO Foundry principles, integrates domain knowledge and data for livestock health. The ontology covers farms, samples, geolocation, breed, diagnostic tests, and pathogen identification, including bacteria like Histophilus somni, Mannheimia haemolytica, Pasteurella multocida, Bovine coronavirus, bacterial mycoplasma, and aerobic culture results in cattle. For pigs, it includes FarmType, age, weight, and pathogens like PRRS, SI and M_Hyponemoniea. In poultry, LHO incorporates FarmType, with specific pathogen names such as Infectious Bronchitis (IB), providing a concise overview of health aspects across livestock species.</rdfs:comment>
+        <rdfs:comment xml:lang="en">LHO integrates domain knowledge and data for livestock health. The ontology covers farms, samples, geolocation, breed, diagnostic tests, and pathogen identification, including bacteria like Histophilus somni, Mannheimia haemolytica, Pasteurella multocida, Bovine coronavirus, bacterial mycoplasma, and aerobic culture results in cattle. For pigs, it includes FarmType, age, weight, and pathogens like PRRS, SI and M_Hyponemoniea. In poultry, LHO incorporates FarmType, with specific pathogen names such as Infectious Bronchitis (IB), providing a concise overview of health aspects across livestock species.</rdfs:comment>
         <rdfs:comment xml:lang="en">https://www.purl.org/decide/LiveStockHealthOnto/LHO</rdfs:comment>
         <rdfs:seeAlso>An extension of DECIDE ontology
 
@@ -126,14 +126,6 @@ https://bioportal.bioontology.org/ontologies/DECIDE?p=summary</rdfs:seeAlso>
         <rdfs:comment>version of ontology</rdfs:comment>
         <rdfs:subPropertyOf rdf:resource="http://www.w3.org/2000/01/rdf-schema#comment"/>
     </owl:AnnotationProperty>
-    
-
-
-
-
-    <!-- http://www.w3.org/2002/07/owl#equivalentClass -->
-
-    <owl:AnnotationProperty rdf:about="http://www.w3.org/2002/07/owl#equivalentClass"/>
     
 
 
@@ -655,7 +647,7 @@ Common examples include kilogram (kg), gram (g), and tonne (t).</rdfs:comment>
 
     <owl:DatatypeProperty rdf:about="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS17">
         <rdfs:domain rdf:resource="http://www.purl.org/decide#Sample"/>
-        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#date"/>
         <rdfs:comment>Date when the sample was collected.</rdfs:comment>
         <rdfs:label xml:lang="en">date</rdfs:label>
     </owl:DatatypeProperty>
@@ -699,7 +691,7 @@ Common examples include kilogram (kg), gram (g), and tonne (t).</rdfs:comment>
 
     <owl:DatatypeProperty rdf:about="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS34">
         <rdfs:domain rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
-        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#date"/>
         <rdfs:comment>data type for hatching</rdfs:comment>
         <rdfs:label xml:lang="en">hasHatchDate</rdfs:label>
     </owl:DatatypeProperty>
@@ -710,7 +702,7 @@ Common examples include kilogram (kg), gram (g), and tonne (t).</rdfs:comment>
 
     <owl:DatatypeProperty rdf:about="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS35">
         <rdfs:domain rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
-        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#date"/>
         <rdfs:comment>Date when the flock was removed from the house or farm.</rdfs:comment>
         <rdfs:label xml:lang="en">hasRemovalDate</rdfs:label>
     </owl:DatatypeProperty>
@@ -743,7 +735,7 @@ Common examples include kilogram (kg), gram (g), and tonne (t).</rdfs:comment>
 
     <owl:DatatypeProperty rdf:about="http://www.purl.org/decide/LiveStockHealthOnto/LHO#hasWeaningDate">
         <rdfs:domain rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CattleSample"/>
-        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#date"/>
         <rdfs:comment>Date on which a calf was weaned.</rdfs:comment>
         <rdfs:label xml:lang="en">hasWeaningDate</rdfs:label>
     </owl:DatatypeProperty>
@@ -754,7 +746,7 @@ Common examples include kilogram (kg), gram (g), and tonne (t).</rdfs:comment>
 
     <owl:DatatypeProperty rdf:about="http://www.purl.org/decide/LiveStockHealthOnto/LHO#hasFinishingDate">
         <rdfs:domain rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CattleSample"/>
-        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#date"/>
         <rdfs:comment>Date on which cattle entered the finishing stage.</rdfs:comment>
         <rdfs:label xml:lang="en">hasFinishingDate</rdfs:label>
     </owl:DatatypeProperty>
@@ -1222,7 +1214,6 @@ It is used to classify samples according to their origin and is essential for in
     <!-- http://www.purl.org/decide#SpeciesGroup -->
 
     <owl:Class rdf:about="http://www.purl.org/decide#SpeciesGroup">
-        <owl:equivalentClass rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#Species"/>
         <NCIT:IAO_0000412>https://bioportal.bioontology.org/ontologies/DECIDE?p=summary</NCIT:IAO_0000412>
         <rdfs:comment>SpeciesGroup represents a group of animals belonging to the same species or production category 
     (e.g., Atlantic salmon, broiler chickens, weaned piglets, dairy cattle). 
@@ -1866,7 +1857,6 @@ Pacific salmon</NCIT:IAO_0000118>
         <rdfs:comment xml:lang="en">Cattle, pig, poultry, and salmon represent distinct species within the animal kingdom commonly raised for agricultural or aquacultural purposes, including meat production.</rdfs:comment>
         <rdfs:comment xml:lang="en">Livestock species classification</rdfs:comment>
         <rdfs:label xml:lang="en">Species</rdfs:label>
-        <owl:equivalentClass xml:lang="en">http://www.purl.org/decide#SpeciesGroup</owl:equivalentClass>
         <skos:exactMatch rdf:resource="http://aims.fao.org/aos/agrovoc/c_7280"/>
     </owl:Class>
     
@@ -2195,8 +2185,8 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <CS31 rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS41"/>
         <CS32>261479</CS32>
         <CS33>4856405</CS33>
-        <CS34>2019-09-05</CS34>
-        <CS35>2019-10-31</CS35>
+        <CS34 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2019-09-05</CS34>
+        <CS35 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2019-10-31</CS35>
         <CS36>ALT</CS36>
         <CS37>1</CS37>
         <rdfs:comment>is an individual instance representing a specific, uniquely identified flock entity used to associate birds with a defined production or health unit or samples</rdfs:comment>
@@ -2212,7 +2202,7 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <hasDiagnosticTest rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS07"/>
         <hasPathogen rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS42"/>
         <CS16>1</CS16>
-        <CS17>2019-09-10</CS17>
+        <CS17 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2019-09-10</CS17>
         <rdfs:label xml:lang="en">PoultrySample101</rdfs:label>
     </owl:NamedIndividual>
     
@@ -2635,8 +2625,8 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <rdf:type rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
         <CS32>261479</CS32>
         <CS33>4856405</CS33>
-        <CS34>2019-09-05</CS34>
-        <CS35>2019-10-31</CS35>
+        <CS34 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2019-09-05</CS34>
+        <CS35 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2019-10-31</CS35>
         <CS36>ALT</CS36>
         <CS37>1</CS37>
         <rdfs:comment>is an individual instance representing a specific, uniquely identified flock entity used to associate birds with a defined production or health unit or samples</rdfs:comment>
@@ -2650,8 +2640,8 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <rdf:type rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
         <CS32>261895</CS32>
         <CS33>164846</CS33>
-        <CS34>2019-09-12</CS34>
-        <CS35>2019-11-05</CS35>
+        <CS34 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2019-09-12</CS34>
+        <CS35 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2019-11-05</CS35>
         <CS36>ALT</CS36>
         <CS37>0</CS37>
         <rdfs:comment>An individual instance representing a specific, uniquely identified flock entity used to associate birds with a defined production or health unit or samples</rdfs:comment>
@@ -2665,8 +2655,8 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <rdf:type rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
         <CS32>266024</CS32>
         <CS33>164846</CS33>
-        <CS34>2019-11-22</CS34>
-        <CS35>2020-01-15</CS35>
+        <CS34 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2019-11-22</CS34>
+        <CS35 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-01-15</CS35>
         <CS36>ALT</CS36>
         <CS37>0</CS37>
         <rdfs:comment>An individual instance representing a specific, uniquely identified flock entity used to associate birds with a defined production or health unit or samples</rdfs:comment>
@@ -2680,8 +2670,8 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <rdf:type rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
         <CS32>267678</CS32>
         <CS33>164846</CS33>
-        <CS34>2019-12-23</CS34>
-        <CS35>2020-02-20</CS35>
+        <CS34 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2019-12-23</CS34>
+        <CS35 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-02-20</CS35>
         <CS36>ALT</CS36>
         <CS37>1</CS37>
         <rdfs:comment>An individual instance representing a specific, uniquely identified flock entity used to associate birds with a defined production or health unit or samples</rdfs:comment>
@@ -2695,8 +2685,8 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <rdf:type rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
         <CS32>268273</CS32>
         <CS33>164846</CS33>
-        <CS34>2019-12-27</CS34>
-        <CS35>2020-02-06</CS35>
+        <CS34 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2019-12-27</CS34>
+        <CS35 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-02-06</CS35>
         <CS36>REG</CS36>
         <CS37>1</CS37>
         <rdfs:comment>An individual instance representing a specific, uniquely identified flock entity used to associate birds with a defined production or health unit or samples</rdfs:comment>
@@ -2710,8 +2700,8 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <rdf:type rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
         <CS32>273330</CS32>
         <CS33>164846</CS33>
-        <CS34>2020-03-31</CS34>
-        <CS35>2020-05-13</CS35>
+        <CS34 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-03-31</CS34>
+        <CS35 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-05-13</CS35>
         <CS36>REG</CS36>
         <CS37>1</CS37>
         <rdfs:comment>An individual instance representing a specific, uniquely identified flock entity used to associate birds with a defined production or health unit or samples</rdfs:comment>
@@ -2725,8 +2715,8 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <rdf:type rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
         <CS32>273670</CS32>
         <CS33>487236</CS33>
-        <CS34>2020-04-07</CS34>
-        <CS35>2020-05-20</CS35>
+        <CS34 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-04-07</CS34>
+        <CS35 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-05-20</CS35>
         <CS36>REG</CS36>
         <CS37>1</CS37>
         <rdfs:comment>An individual instance representing a specific, uniquely identified flock entity used to associate birds with a defined production or health unit or samples</rdfs:comment>
@@ -2740,8 +2730,8 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <rdf:type rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
         <CS32>273898</CS32>
         <CS33>164846</CS33>
-        <CS34>2020-04-06</CS34>
-        <CS35>2020-05-20</CS35>
+        <CS34 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-04-06</CS34>
+        <CS35 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-05-20</CS35>
         <CS36>REG</CS36>
         <CS37>1</CS37>
         <rdfs:comment>An individual instance representing a specific, uniquely identified flock entity used to associate birds with a defined production or health unit or samples</rdfs:comment>
@@ -2755,8 +2745,8 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <rdf:type rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
         <CS32>274072</CS32>
         <CS33>487236</CS33>
-        <CS34>2020-04-08</CS34>
-        <CS35>2020-05-20</CS35>
+        <CS34 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-04-08</CS34>
+        <CS35 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-05-20</CS35>
         <CS36>REG</CS36>
         <CS37>1</CS37>
         <rdfs:comment>An individual instance representing a specific, uniquely identified flock entity used to associate birds with a defined production or health unit or samples</rdfs:comment>
@@ -2770,8 +2760,8 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <rdf:type rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
         <CS32>274453</CS32>
         <CS33>487236</CS33>
-        <CS34>2020-04-21</CS34>
-        <CS35>2020-06-03</CS35>
+        <CS34 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-04-21</CS34>
+        <CS35 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-06-03</CS35>
         <CS36>REG</CS36>
         <CS37>1</CS37>
         <rdfs:comment>An individual instance representing a specific, uniquely identified flock entity used to associate birds with a defined production or health unit or samples</rdfs:comment>
@@ -2785,8 +2775,8 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <rdf:type rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
         <CS32>279259</CS32>
         <CS33>487236</CS33>
-        <CS34>2020-07-14</CS34>
-        <CS35>2020-08-26</CS35>
+        <CS34 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-07-14</CS34>
+        <CS35 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-08-26</CS35>
         <CS36>REG</CS36>
         <CS37>1</CS37>
         <rdfs:comment>An individual instance representing a specific, uniquely identified flock entity used to associate birds with a defined production or health unit or samples</rdfs:comment>
@@ -2800,8 +2790,8 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <rdf:type rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
         <CS32>279597</CS32>
         <CS33>487236</CS33>
-        <CS34>2020-07-20</CS34>
-        <CS35>2020-09-09</CS35>
+        <CS34 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-07-20</CS34>
+        <CS35 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-09-09</CS35>
         <CS36>ALT</CS36>
         <CS37>0</CS37>
         <rdfs:comment>An individual instance representing a specific, uniquely identified flock entity used to associate birds with a defined production or health unit or samples</rdfs:comment>
@@ -2815,8 +2805,8 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
         <rdf:type rdf:resource="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CS28"/>
         <CS32>280335</CS32>
         <CS33>487236</CS33>
-        <CS34>2020-07-31</CS34>
-        <CS35>2020-09-10</CS35>
+        <CS34 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-07-31</CS34>
+        <CS35 rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2020-09-10</CS35>
         <CS36>REG</CS36>
         <CS37>0</CS37>
         <rdfs:comment>An individual instance representing a specific, uniquely identified flock entity used to associate birds with a defined production or health unit or samples</rdfs:comment>
@@ -3681,6 +3671,15 @@ By around 3 weeks, they begin nibbling on solid feed alongside milk as they prep
             <rdf:Description rdf:about="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CattleProductionStages"/>
             <rdf:Description rdf:about="http://www.purl.org/decide/LiveStockHealthOnto/LHO#PigProductionStages"/>
             <rdf:Description rdf:about="http://www.purl.org/decide/LiveStockHealthOnto/LHO#PoultryProductionStages"/>
+        </owl:members>
+    </rdf:Description>
+    <rdf:Description>
+        <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#AllDisjointClasses"/>
+        <owl:members rdf:parseType="Collection">
+            <rdf:Description rdf:about="http://www.purl.org/decide/LiveStockHealthOnto/LHO#CattleSample"/>
+            <rdf:Description rdf:about="http://www.purl.org/decide/LiveStockHealthOnto/LHO#PigSample"/>
+            <rdf:Description rdf:about="http://www.purl.org/decide/LiveStockHealthOnto/LHO#PoultrySample"/>
+            <rdf:Description rdf:about="http://www.purl.org/decide/LiveStockHealthOnto/LHO#SalmonSample"/>
         </owl:members>
     </rdf:Description>
 
